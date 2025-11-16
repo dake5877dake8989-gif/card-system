@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { text-align: center; margin-bottom: 20px; color: #333; }
+        .login-form { max-width: 300px; margin: 50px auto; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; }
+        input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; }
+        button { width: 100%; padding: 12px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        .hidden { display: none; }
+        .tabs { display: flex; margin-bottom: 20px; border-bottom: 1px solid #ddd; }
+        .tab { padding: 10px 20px; cursor: pointer; border-bottom: 2px solid transparent; }
+        .tab.active { border-bottom-color: #007bff; color: #007bff; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        textarea { width: 100%; height: 200px; padding: 10px; border: 1px solid #ddd; border-radius: 5px; resize: vertical; }
+        .card-item { padding: 10px; border: 1px solid #ddd; margin: 5px 0; border-radius: 5px; }
+        .card-used { background: #f8f9fa; color: #6c757d; }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+        .stat-card { background: #f8f9fa; padding: 15px; border-radius: 5px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="loginSection">
+            <h1>管理后台登录</h1>
+            <div class="login-form">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" id="username" placeholder="请输入用户名">
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="password" placeholder="请输入密码">
+                </div>
+                <button onclick="login()">登录</button>
+                <p id="loginMessage" style="color: red; margin-top: 10px; text-align: center;"></p>
+            </div>
+        </div>
+        
+        <div id="adminPanel" class="hidden">
+            <h1>卡密管理系统</h1>
+            
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('upload')">上传卡密</div>
+                <div class="tab" onclick="switchTab('cards')">卡密管理</div>
+                <div class="tab" onclick="switchTab('orders')">订单管理</div>
+            </div>
+            
+            <div class="tab-content active" id="uploadTab">
+                <h3>上传卡密</h3>
+                <p>每行一个卡密：</p>
+                <textarea id="cardsText" placeholder="请输入卡密，每行一个&#10;例如：&#10;im383dCvTn8knURBdUQg&#10;abc123def456ghi789"></textarea>
+                <button onclick="uploadCards()" style="margin-top: 10px;">上传卡密</button>
+                <p id="uploadMessage" style="margin-top: 10px;"></p>
+            </div>
+            
+            <div class="tab-content" id="cardsTab">
+                <h3>卡密管理</h3>
+                <div class="stats">
+                    <div class="stat-card">
+                        <h4>总卡密数</h4>
+                        <p id="totalCards">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4>已使用</h4>
+                        <p id="usedCards">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4>未使用</h4>
+                        <p id="availableCards">0</p>
+                    </div>
+                </div>
+                <div id="cardsList"></div>
+            </div>
+            
+            <div class="tab-content" id="ordersTab">
+                <h3>订单管理</h3>
+                <div id="ordersList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 登录
+        async function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            const response = await fetch('/admin/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                document.getElementById('loginSection').classList.add('hidden');
+                document.getElementById('adminPanel').classList.remove('hidden');
+                loadCards();
+                loadOrders();
+            } else {
+                document.getElementById('loginMessage').textContent = result.message;
+            }
+        }
+        
+        // 切换标签
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            
+            if (tabName === 'cards') loadCards();
+            if (tabName === 'orders') loadOrders();
+        }
+        
+        // 上传卡密
+        async function uploadCards() {
+            const cards = document.getElementById('cardsText').value;
+            
+            const response = await fetch('/admin/upload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cards })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                document.getElementById('uploadMessage').textContent = `成功上传 ${result.count} 个卡密`;
+                document.getElementById('cardsText').value = '';
+            } else {
+                document.getElementById('uploadMessage').textContent = '上传失败';
+            }
+        }
+        
+        // 加载卡密列表
+        async function loadCards() {
+            const response = await fetch('/admin/cards');
+            const result = await response.json();
+            
+            if (result.success) {
+                const cards = result.cards;
+                document.getElementById('totalCards').textContent = cards.length;
+                document.getElementById('usedCards').textContent = cards.filter(c => c.used).length;
+                document.getElementById('availableCards').textContent = cards.filter(c => !c.used).length;
+                
+                const cardsList = document.getElementById('cardsList');
+                cardsList.innerHTML = '';
+                
+                cards.forEach(card => {
+                    const cardElement = document.createElement('div');
+                    cardElement.className = `card-item ${card.used ? 'card-used' : ''}`;
+                    cardElement.innerHTML = `
+                        <strong>${card.password}</strong>
+                        <span style="float: right; color: ${card.used ? '#dc3545' : '#28a745'}">
+                            ${card.used ? '已使用' : '未使用'}
+                        </span>
+                        ${card.used ? `<br><small>使用时间: ${new Date(card.usedAt).toLocaleString()}</small>` : ''}
+                    `;
+                    cardsList.appendChild(cardElement);
+                });
+            }
+        }
+        
+        // 加载订单列表
+        async function loadOrders() {
+            // 这里简化处理，实际应该从API获取订单列表
+            document.getElementById('ordersList').innerHTML = '<p>订单功能开发中...</p>';
+        }
+        
+        // 自动填充登录信息（测试用）
+        window.onload = function() {
+            document.getElementById('username').value = 'dake5877';
+            document.getElementById('password').value = 'dake8900';
+        }
+    </script>
+</body>
+</html>

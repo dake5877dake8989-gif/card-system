@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>支付成功</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; text-align: center; }
+        .container { max-width: 400px; margin: 50px auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .success-icon { font-size: 48px; color: #28a745; margin-bottom: 20px; }
+        h1 { color: #28a745; margin-bottom: 20px; }
+        .result { background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0; word-break: break-all; }
+        button { padding: 12px 30px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        .loading { color: #666; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="success-icon">✓</div>
+        <h1>支付成功！</h1>
+        <div id="loading" class="loading">
+            <p>正在获取卡密，请稍候...</p>
+        </div>
+        <div id="result" class="hidden">
+            <p>您的卡密：</p>
+            <div class="result">
+                <p id="passwordResult" style="font-size: 18px; font-weight: bold; color: #007bff;"></p>
+            </div>
+            <button onclick="goHome()">返回首页</button>
+        </div>
+    </div>
+
+    <script>
+        // 获取URL参数
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderNo = urlParams.get('orderNo');
+        
+        if (orderNo) {
+            checkOrderStatus();
+        } else {
+            document.getElementById('loading').innerHTML = '<p style="color: red;">订单号不存在</p>';
+        }
+        
+        // 检查订单状态
+        async function checkOrderStatus() {
+            const checkInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/api/order-status/${orderNo}`);
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        if (result.order.status === 'paid') {
+                            clearInterval(checkInterval);
+                            showResult(result.order.password);
+                        }
+                    }
+                } catch (error) {
+                    console.error('检查订单状态失败');
+                }
+            }, 2000);
+        }
+        
+        // 显示结果
+        function showResult(password) {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('result').classList.remove('hidden');
+            document.getElementById('passwordResult').textContent = password;
+        }
+        
+        // 返回首页
+        function goHome() {
+            window.location.href = '/';
+        }
+    </script>
+</body>
+</html>

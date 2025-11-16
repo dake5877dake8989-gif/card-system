@@ -1,0 +1,17 @@
+{
+  "name": "card-payment-system",
+  "version": "1.0.0",
+  "description": "卡密支付系统",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "mongoose": "^7.0.0",
+    "multer": "^1.4.5",
+    "cors": "^2.8.5",
+    "md5": "^2.3.0",
+    "body-parser": "^1.20.2"
+  }
+}
